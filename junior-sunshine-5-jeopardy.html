@@ -1,0 +1,1342 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Junior Sunshine 5 — Splat Quiz!</title>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka+One&family=Nunito:wght@400;700;900&display=swap" rel="stylesheet">
+<style>
+:root {
+  --ink1:   #e8f400;   /* Splatoon yellow-green */
+  --ink2:   #f050c8;   /* hot pink */
+  --ink3:   #30d0f0;   /* cyan */
+  --ink4:   #ff6820;   /* orange */
+  --ink5:   #a060ff;   /* purple */
+  --dark:   #14141e;
+  --dark2:  #1e1e2e;
+  --dark3:  #2a2a3e;
+  --panel:  #22223a;
+  --light:  #f0f0ff;
+  --white:  #ffffff;
+  --correct:#30f070;
+  --wrong:  #ff4040;
+
+  --cat0: #c8f000;
+  --cat1: #f050c8;
+  --cat2: #30d0f0;
+  --cat3: #ff8820;
+  --cat4: #b060ff;
+}
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  font-family: 'Nunito', sans-serif;
+  background: var(--dark);
+  color: var(--light);
+  height: 100vh;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  position: relative;
+}
+
+/* ── INK SPLAT BACKGROUND ── */
+#bg-canvas {
+  position: fixed; inset: 0; z-index: 0;
+  pointer-events: none;
+}
+
+/* ═══════════════════════════════════════
+   SETUP SCREEN
+═══════════════════════════════════════ */
+#setup {
+  position: fixed; inset: 0; z-index: 400;
+  background: var(--dark);
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: 20px; padding: 28px;
+  overflow: hidden;
+}
+#setup-splats {
+  position: absolute; inset: 0; pointer-events: none; overflow: hidden;
+}
+#setup h1 {
+  font-family: 'Fredoka One', cursive;
+  font-size: clamp(1.8rem, 4.5vw, 3rem);
+  color: var(--ink1);
+  text-shadow: 4px 4px 0 rgba(0,0,0,.5);
+  text-align: center; line-height: 1.2;
+  position: relative; z-index: 1;
+  letter-spacing: 1px;
+}
+#setup h1 span {
+  display: block; font-size: .45em;
+  color: var(--ink3); margin-top: 2px;
+  letter-spacing: 2px; text-transform: uppercase;
+}
+.setup-card {
+  background: var(--panel);
+  border-radius: 20px;
+  border: 3px solid rgba(255,255,255,.08);
+  box-shadow: 0 8px 40px rgba(0,0,0,.5), inset 0 1px 0 rgba(255,255,255,.07);
+  padding: 20px 26px;
+  display: flex; flex-direction: column; gap: 14px; align-items: center;
+  position: relative; z-index: 1;
+  width: 100%; max-width: 540px;
+}
+.setup-row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; justify-content: center; }
+.setup-lbl {
+  font-family: 'Fredoka One', cursive;
+  font-size: 1rem; color: var(--ink1); min-width: 80px;
+  letter-spacing: .5px;
+}
+.n-btns { display: flex; gap: 8px; }
+.n-btn {
+  font-family: 'Fredoka One', cursive; font-size: 1.1rem;
+  width: 46px; height: 46px;
+  background: var(--dark3); border: 2px solid rgba(255,255,255,.15);
+  color: rgba(255,255,255,.4); border-radius: 12px;
+  cursor: pointer; transition: all .15s;
+}
+.n-btn.sel {
+  background: var(--ink1); color: var(--dark);
+  border-color: var(--ink1);
+  box-shadow: 0 0 18px rgba(232,244,0,.45);
+}
+.n-btn:hover:not(.sel) { background: var(--dark2); color: var(--light); border-color: rgba(255,255,255,.3); }
+#team-grid {
+  display: grid; grid-template-columns: repeat(3, 1fr);
+  gap: 8px; width: 100%;
+}
+.tinput-wrap {
+  display: flex; align-items: center; gap: 8px;
+  background: var(--dark3); border: 2px solid rgba(255,255,255,.1);
+  border-radius: 12px; padding: 8px 12px;
+  transition: border-color .15s;
+}
+.tinput-wrap:focus-within { border-color: var(--ink1); }
+.tdot { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; }
+.tinput-wrap input {
+  background: none; border: none; outline: none;
+  color: var(--light); font-family: 'Nunito', sans-serif;
+  font-size: .95rem; font-weight: 700; width: 100%;
+}
+.tinput-wrap input::placeholder { color: rgba(240,240,255,.25); }
+#btn-start {
+  font-family: 'Fredoka One', cursive; font-size: 1.2rem;
+  padding: 14px 44px; background: var(--ink1); color: var(--dark);
+  border: none; border-radius: 50px; cursor: pointer;
+  letter-spacing: 1px;
+  box-shadow: 0 6px 28px rgba(232,244,0,.4), 0 2px 0 rgba(0,0,0,.3);
+  transition: transform .12s, box-shadow .12s;
+}
+#btn-start:hover { transform: translateY(-2px); box-shadow: 0 10px 36px rgba(232,244,0,.55), 0 2px 0 rgba(0,0,0,.3); }
+#btn-start:active { transform: translateY(1px); }
+
+/* ═══════════════════════════════════════
+   HEADER
+═══════════════════════════════════════ */
+#header {
+  flex-shrink: 0; height: 48px;
+  background: var(--dark2);
+  border-bottom: 3px solid var(--ink1);
+  padding: 0 12px;
+  display: flex; align-items: center; justify-content: space-between;
+  position: relative; z-index: 10;
+  box-shadow: 0 4px 24px rgba(232,244,0,.15);
+}
+#header::after {
+  content: '';
+  position: absolute; bottom: -7px; left: 0; right: 0; height: 3px;
+  background: linear-gradient(90deg, var(--ink2), var(--ink3), var(--ink1), var(--ink4), var(--ink5));
+  opacity: .5;
+}
+#header-title {
+  font-family: 'Fredoka One', cursive;
+  font-size: clamp(.75rem, 1.6vw, 1.05rem);
+  color: var(--ink1); letter-spacing: 1px; line-height: 1.3;
+}
+#header-title small {
+  display: block; font-size: .65em;
+  color: rgba(255,255,255,.45); letter-spacing: 2px; text-transform: uppercase;
+}
+
+/* ═══════════════════════════════════════
+   SCOREBOARD
+═══════════════════════════════════════ */
+#scoreboard { display: flex; gap: 6px; align-items: center; }
+.tscore {
+  display: flex; flex-direction: column; align-items: center;
+  background: var(--dark3); border: 2px solid rgba(255,255,255,.1);
+  border-radius: 14px; padding: 4px 9px; min-width: 72px;
+  cursor: pointer; transition: all .15s; position: relative;
+}
+.tscore:hover { transform: translateY(-2px); }
+.tscore.active {
+  border-color: var(--ink1);
+  box-shadow: 0 0 16px rgba(232,244,0,.35);
+  background: rgba(232,244,0,.08);
+}
+.tscore .tname {
+  font-family: 'Fredoka One', cursive; font-size: .58rem;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 68px;
+  letter-spacing: .3px;
+}
+.tscore .tpts {
+  font-family: 'Fredoka One', cursive; font-size: 1.15rem; line-height: 1.1;
+}
+.tscore .micro { display: flex; gap: 3px; margin-top: 2px; }
+.tscore .micro button {
+  font-size: .65rem; padding: 1px 5px; border: none;
+  border-radius: 5px; cursor: pointer; font-family: 'Nunito', sans-serif; font-weight: 900;
+}
+.btn-p { background: var(--correct); color: #000; }
+.btn-m { background: var(--wrong); color: #fff; }
+.active-tag {
+  position: absolute; bottom: -13px; left: 50%; transform: translateX(-50%);
+  font-family: 'Fredoka One', cursive; font-size: .45rem;
+  color: var(--ink1); white-space: nowrap;
+}
+
+/* ═══════════════════════════════════════
+   BOARD
+═══════════════════════════════════════ */
+#board-wrap {
+  flex: 1;
+  padding: 8px 10px 80px;  /* 80px = rules bar + finish btn */
+  display: flex; flex-direction: column; overflow: hidden;
+  position: relative; z-index: 1;
+}
+#board {
+  flex: 1; min-height: 0;
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  grid-template-rows: auto repeat(5, 1fr);
+  gap: 5px;
+}
+
+/* Category headers */
+.cat-hd {
+  border-radius: 12px;
+  display: flex; align-items: center; justify-content: center;
+  text-align: center; padding: 6px 4px;
+  font-family: 'Fredoka One', cursive;
+  font-size: clamp(.5rem, 1vw, .78rem);
+  line-height: 1.4; white-space: pre-line; letter-spacing: .3px;
+  color: var(--dark);
+  position: relative; overflow: hidden;
+}
+/* ink drip decoration on headers */
+.cat-hd::after {
+  content: '';
+  position: absolute; bottom: -4px; left: 20%; right: 20%; height: 8px;
+  border-radius: 50%; filter: blur(4px); opacity: .6;
+  background: inherit;
+}
+
+/* Cells */
+.cell {
+  background: var(--panel);
+  border: 2px solid rgba(255,255,255,.08);
+  border-radius: 14px;
+  display: flex; align-items: center; justify-content: center;
+  cursor: pointer; transition: all .16s;
+  position: relative; overflow: hidden; min-height: 0;
+}
+.cell::before {
+  content: '';
+  position: absolute; inset: 0; border-radius: 14px;
+  background: linear-gradient(135deg, rgba(255,255,255,.06) 0%, transparent 60%);
+  pointer-events: none;
+}
+.cell:hover:not(.used) {
+  transform: translateY(-3px) scale(1.03);
+  box-shadow: 0 8px 24px rgba(0,0,0,.4);
+  border-color: rgba(255,255,255,.25);
+}
+.cell:active:not(.used) { transform: scale(.97); }
+.cell.used {
+  background: rgba(255,255,255,.04);
+  border-color: rgba(255,255,255,.04);
+  cursor: default;
+}
+.cell.used .pts { opacity: 0; }
+
+.cell .pts {
+  font-family: 'Fredoka One', cursive;
+  font-size: clamp(.7rem, 1.55vw, 1.25rem);
+  letter-spacing: 1px; position: relative; z-index: 1;
+}
+/* Ink glow per row */
+.cell[data-row="0"] .pts { color: rgba(255,255,255,.55); }
+.cell[data-row="1"] .pts { color: var(--ink1); text-shadow: 0 0 14px rgba(232,244,0,.6); }
+.cell[data-row="2"] .pts { color: var(--ink3); text-shadow: 0 0 14px rgba(48,208,240,.6); }
+.cell[data-row="3"] .pts { color: var(--ink2); text-shadow: 0 0 14px rgba(240,80,200,.6); }
+.cell[data-row="4"] .pts { color: var(--ink4); text-shadow: 0 0 18px rgba(255,104,32,.7); }
+/* Hover glow matches row */
+.cell[data-row="0"]:hover:not(.used) { box-shadow: 0 8px 24px rgba(255,255,255,.1); }
+.cell[data-row="1"]:hover:not(.used) { box-shadow: 0 8px 24px rgba(232,244,0,.25); }
+.cell[data-row="2"]:hover:not(.used) { box-shadow: 0 8px 24px rgba(48,208,240,.25); }
+.cell[data-row="3"]:hover:not(.used) { box-shadow: 0 8px 24px rgba(240,80,200,.25); }
+.cell[data-row="4"]:hover:not(.used) { box-shadow: 0 8px 24px rgba(255,104,32,.3); }
+
+/* ═══════════════════════════════════════
+   RULES BAR
+═══════════════════════════════════════ */
+#rules-panel {
+  position: fixed; bottom: 0; left: 0; right: 0; z-index: 50;
+  height: 28px;
+  background: var(--dark2);
+  border-top: 2px solid rgba(255,255,255,.07);
+  display: flex; gap: 18px; align-items: center; justify-content: center;
+  padding: 0 12px; overflow: hidden;
+}
+.rule-chip {
+  font-size: .82rem; color: rgba(240,240,255,.45); white-space: nowrap;
+  display: flex; align-items: center; gap: 4px;
+}
+.rule-chip b { color: var(--ink1); font-weight: 900; }
+
+/* ═══════════════════════════════════════
+   FINISH BUTTON
+═══════════════════════════════════════ */
+#finish-btn {
+  position: fixed; bottom: 32px; left: 50%; transform: translateX(-50%);
+  z-index: 51;
+  font-family: 'Fredoka One', cursive; font-size: .88rem;
+  padding: 8px 28px;
+  background: rgba(255,255,255,.08);
+  border: 2px solid rgba(255,255,255,.18);
+  border-radius: 50px; color: rgba(240,240,255,.55);
+  cursor: pointer; letter-spacing: .5px;
+  transition: all .18s;
+  display: none;
+}
+#finish-btn:hover {
+  background: var(--ink2); border-color: var(--ink2);
+  color: #fff; box-shadow: 0 4px 20px rgba(240,80,200,.4);
+}
+
+/* ═══════════════════════════════════════
+   DOUBLE JEOPARDY CELL — hidden until clicked, looks normal
+═══════════════════════════════════════ */
+/* DJ cells intentionally look identical to regular cells */
+
+/* ═══════════════════════════════════════
+   DOUBLE JEOPARDY SCREEN (full dramatic reveal)
+═══════════════════════════════════════ */
+#dj-flash {
+  position: fixed; inset: 0; z-index: 190;
+  display: flex; align-items: center; justify-content: center;
+  flex-direction: column; gap: 16px;
+  background: #0a001a;
+  opacity: 0; pointer-events: none;
+  transition: opacity .2s;
+  overflow: hidden;
+}
+#dj-flash.show { opacity: 1; pointer-events: all; }
+
+/* Animated radial burst behind text */
+#dj-flash::before {
+  content: '';
+  position: absolute; inset: -20%;
+  background: conic-gradient(
+    from 0deg,
+    rgba(200,80,255,0) 0deg,
+    rgba(200,80,255,.25) 30deg,
+    rgba(200,80,255,0) 60deg,
+    rgba(100,40,200,.2) 90deg,
+    rgba(200,80,255,0) 120deg,
+    rgba(200,80,255,.25) 150deg,
+    rgba(200,80,255,0) 180deg,
+    rgba(100,40,200,.2) 210deg,
+    rgba(200,80,255,0) 240deg,
+    rgba(200,80,255,.25) 270deg,
+    rgba(200,80,255,0) 300deg,
+    rgba(100,40,200,.2) 330deg,
+    rgba(200,80,255,0) 360deg
+  );
+  animation: djSpin 3s linear infinite;
+  pointer-events: none;
+}
+#dj-flash::after {
+  content: '';
+  position: absolute; inset: 0;
+  background: radial-gradient(ellipse at center, rgba(200,80,255,.18) 0%, transparent 70%);
+  pointer-events: none;
+}
+@keyframes djSpin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+
+#dj-title {
+  font-family: 'Fredoka One', cursive;
+  font-size: clamp(3rem, 9vw, 7rem);
+  color: #d860ff;
+  text-shadow: 0 0 60px rgba(200,80,255,.9), 0 0 120px rgba(200,80,255,.4), 5px 5px 0 rgba(0,0,0,.6);
+  letter-spacing: 3px; text-align: center; line-height: 1;
+  position: relative; z-index: 1;
+  animation: djBounceIn .5s cubic-bezier(.34,1.8,.64,1) forwards;
+}
+@keyframes djBounceIn {
+  from { transform: scale(0) rotate(-10deg); opacity: 0; }
+  to   { transform: scale(1) rotate(0deg);  opacity: 1; }
+}
+#dj-sub {
+  font-family: 'Fredoka One', cursive;
+  font-size: clamp(1.2rem, 3vw, 2rem);
+  color: #fff; letter-spacing: 4px; text-transform: uppercase;
+  text-shadow: 2px 2px 0 rgba(0,0,0,.5);
+  position: relative; z-index: 1;
+  animation: djFadeUp .4s .3s ease both;
+}
+#dj-pts-preview {
+  font-family: 'Fredoka One', cursive;
+  font-size: clamp(1.4rem, 3.5vw, 2.4rem);
+  color: var(--ink1);
+  text-shadow: 0 0 30px rgba(232,244,0,.6);
+  position: relative; z-index: 1;
+  animation: djFadeUp .4s .5s ease both;
+}
+@keyframes djFadeUp { from { opacity:0; transform:translateY(14px); } to { opacity:1; transform:none; } }
+
+/* Lightning bolt decorations */
+#dj-bolts {
+  position: absolute; inset: 0; pointer-events: none; z-index: 1;
+  overflow: hidden;
+}
+.dj-bolt {
+  position: absolute;
+  font-size: clamp(2rem, 5vw, 4rem);
+  animation: boltPop .6s ease both;
+  pointer-events: none;
+}
+@keyframes boltPop {
+  0%  { transform: scale(0) rotate(var(--rot)); opacity: 0; }
+  60% { transform: scale(1.3) rotate(var(--rot)); opacity: 1; }
+  100%{ transform: scale(1) rotate(var(--rot)); opacity: .8; }
+}
+
+/* ═══════════════════════════════════════
+   PODIUM SCREEN
+═══════════════════════════════════════ */
+#podium-screen {
+  display: none; position: fixed; inset: 0; z-index: 300;
+  background: var(--dark);
+  flex-direction: column; align-items: center; justify-content: flex-end;
+  padding-bottom: 40px; overflow: hidden;
+}
+#podium-screen.show { display: flex; }
+
+#podium-title {
+  position: absolute; top: 28px; left: 0; right: 0; text-align: center;
+  font-family: 'Fredoka One', cursive;
+  font-size: clamp(1.4rem, 3.5vw, 2.4rem);
+  color: var(--ink1);
+  text-shadow: 0 0 30px rgba(232,244,0,.4), 3px 3px 0 rgba(0,0,0,.5);
+  letter-spacing: 2px;
+  animation: winPulse 1.4s ease-in-out infinite;
+}
+#podium-title span { display: block; font-size: .45em; color: rgba(255,255,255,.4); letter-spacing: 3px; margin-top: 4px; }
+
+#podium-stage {
+  display: flex; align-items: flex-end; justify-content: center;
+  gap: 12px; width: 100%; max-width: 760px;
+  padding: 0 20px;
+}
+
+.podium-slot {
+  display: flex; flex-direction: column; align-items: center;
+  flex: 1; max-width: 180px;
+}
+.podium-avatar {
+  font-size: clamp(1.8rem, 4vw, 3rem);
+  margin-bottom: 6px;
+  animation: bounce .8s ease-in-out infinite alternate;
+}
+@keyframes bounce { from { transform: translateY(0); } to { transform: translateY(-8px); } }
+.podium-avatar.delay1 { animation-delay: .15s; }
+.podium-avatar.delay2 { animation-delay: .3s; }
+
+.podium-name {
+  font-family: 'Fredoka One', cursive;
+  font-size: clamp(1rem, 2.2vw, 1.5rem);
+  text-align: center; margin-bottom: 4px;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 170px;
+  text-shadow: 2px 2px 0 rgba(0,0,0,.4);
+}
+.podium-score {
+  font-family: 'Fredoka One', cursive;
+  font-size: clamp(1rem, 2vw, 1.4rem);
+  margin-bottom: 8px; opacity: .9;
+}
+.podium-block {
+  width: 100%; border-radius: 14px 14px 0 0;
+  display: flex; align-items: center; justify-content: center;
+  font-family: 'Fredoka One', cursive; font-size: clamp(1.2rem, 2.5vw, 1.8rem);
+  color: rgba(0,0,0,.45); font-weight: 900;
+}
+
+/* Extra groups beyond top 3 shown as a list */
+#podium-rest {
+  margin-top: 18px; text-align: center;
+  font-family: 'Fredoka One', cursive; font-size: .9rem;
+  color: rgba(255,255,255,.4); letter-spacing: 1px;
+}
+
+#btn-play-again {
+  position: absolute; bottom: 24px; left: 50%; transform: translateX(-50%);
+  font-family: 'Fredoka One', cursive; font-size: 1rem;
+  padding: 11px 36px; background: var(--ink1); color: var(--dark);
+  border: none; border-radius: 50px; cursor: pointer; letter-spacing: 1px;
+  box-shadow: 0 6px 24px rgba(232,244,0,.35);
+  transition: transform .12s;
+}
+#btn-play-again:hover { transform: translateX(-50%) scale(1.05); }
+#overlay {
+  position: fixed; inset: 0; z-index: 200;
+  background: rgba(10,10,20,.88);
+  backdrop-filter: blur(8px);
+  display: flex; align-items: center; justify-content: center;
+  opacity: 0; pointer-events: none; transition: opacity .2s;
+}
+#overlay.open { opacity: 1; pointer-events: all; }
+
+#modal {
+  background: var(--panel);
+  border: 2px solid rgba(255,255,255,.1);
+  border-radius: 24px;
+  padding: 28px 32px 24px;
+  max-width: 660px; width: 95%;
+  max-height: 90vh; overflow-y: auto;
+  box-shadow: 0 24px 80px rgba(0,0,0,.7);
+  position: relative;
+  transform: scale(.9) translateY(16px);
+  transition: transform .22s cubic-bezier(.34,1.4,.64,1);
+}
+#overlay.open #modal { transform: scale(1) translateY(0); }
+
+/* Colour accent bar at top of modal, changes per category */
+#modal-accent {
+  position: absolute; top: 0; left: 0; right: 0; height: 5px;
+  border-radius: 24px 24px 0 0;
+}
+
+#btn-close {
+  position: absolute; top: 14px; right: 16px;
+  font-family: 'Nunito', sans-serif; font-weight: 900;
+  font-size: .85rem; background: rgba(255,255,255,.08);
+  border: none; border-radius: 8px; color: rgba(255,255,255,.5);
+  cursor: pointer; padding: 4px 10px; transition: all .15s;
+}
+#btn-close:hover { background: var(--wrong); color: #fff; }
+
+#m-cat {
+  font-family: 'Fredoka One', cursive; font-size: .75rem;
+  letter-spacing: 3px; text-transform: uppercase;
+  opacity: .55; margin-bottom: 2px;
+}
+#m-pts {
+  font-family: 'Fredoka One', cursive; font-size: 2.4rem;
+  line-height: 1; margin-bottom: 16px;
+}
+/* Point colours */
+#m-pts.row0 { color: rgba(255,255,255,.6); }
+#m-pts.row1 { color: var(--ink1); text-shadow: 0 0 20px rgba(232,244,0,.5); }
+#m-pts.row2 { color: var(--ink3); text-shadow: 0 0 20px rgba(48,208,240,.5); }
+#m-pts.row3 { color: var(--ink2); text-shadow: 0 0 20px rgba(240,80,200,.5); }
+#m-pts.row4 { color: var(--ink4); text-shadow: 0 0 20px rgba(255,104,32,.6); }
+
+/* English question — BIG and clear */
+#m-q {
+  font-size: clamp(1.2rem, 2.8vw, 1.65rem);
+  font-weight: 900; line-height: 1.5;
+  color: var(--white); text-align: center;
+  margin-bottom: 10px;
+  white-space: pre-line;
+}
+
+/* Japanese subtext — small, subtle, below */
+#m-jp {
+  font-size: .95rem; font-weight: 700;
+  color: rgba(240,240,255,.42);
+  text-align: center; line-height: 1.5;
+  margin-bottom: 14px;
+  padding: 6px 12px;
+  background: rgba(255,255,255,.04);
+  border-radius: 8px;
+  display: none;
+}
+
+/* Answer box */
+#m-ans {
+  background: rgba(48,240,112,.08);
+  border: 2px solid var(--correct);
+  border-radius: 14px; padding: 12px 18px;
+  text-align: center; font-size: 1.1rem; font-weight: 700;
+  color: var(--correct); line-height: 1.5;
+  margin-bottom: 14px; display: none;
+  animation: slideIn .22s cubic-bezier(.34,1.4,.64,1) forwards;
+  white-space: pre-line;
+}
+@keyframes slideIn { from { opacity:0; transform:translateY(8px); } to { opacity:1; transform:none; } }
+
+#m-actions { display: flex; flex-direction: column; align-items: center; gap: 10px; }
+
+#btn-reveal {
+  font-family: 'Fredoka One', cursive; font-size: 1rem;
+  padding: 12px 36px; background: var(--ink1); color: var(--dark);
+  border: none; border-radius: 50px; cursor: pointer; letter-spacing: .5px;
+  box-shadow: 0 4px 20px rgba(232,244,0,.3);
+  transition: transform .12s, box-shadow .12s;
+}
+#btn-reveal:hover { transform: translateY(-2px); box-shadow: 0 8px 28px rgba(232,244,0,.45); }
+
+#award-row, #deduct-row { display: flex; gap: 6px; flex-wrap: wrap; justify-content: center; }
+.section-lbl {
+  width: 100%; text-align: center;
+  font-size: .7rem; font-weight: 900;
+  color: rgba(240,240,255,.3); letter-spacing: 2px; text-transform: uppercase;
+  margin-bottom: 2px;
+}
+.btn-award {
+  font-family: 'Nunito', sans-serif; font-weight: 900; font-size: .8rem;
+  padding: 8px 14px; border: none; border-radius: 10px;
+  cursor: pointer; color: #fff; white-space: nowrap;
+  transition: transform .12s, opacity .12s;
+  box-shadow: 0 3px 10px rgba(0,0,0,.3);
+}
+.btn-award:hover { transform: translateY(-2px); opacity: .88; }
+.btn-deduct {
+  font-family: 'Nunito', sans-serif; font-weight: 900; font-size: .76rem;
+  padding: 6px 12px; border: 2px solid rgba(255,64,64,.5);
+  border-radius: 10px; cursor: pointer; color: var(--wrong);
+  background: rgba(255,64,64,.1); white-space: nowrap;
+  transition: transform .12s, background .12s;
+}
+.btn-deduct:hover { transform: translateY(-2px); background: rgba(255,64,64,.2); }
+#hint-txt { font-size: .82rem; font-weight: 700; color: rgba(240,240,255,.35); }
+
+/* ═══════════════════════════════════════
+   FINAL SCREEN
+═══════════════════════════════════════ */
+#final {
+  display: none; position: fixed; inset: 0; z-index: 300;
+  background: var(--dark);
+  flex-direction: column; align-items: center; justify-content: center;
+  gap: 20px; text-align: center;
+}
+#final.show { display: flex; }
+#final h2 {
+  font-family: 'Fredoka One', cursive;
+  font-size: clamp(1.6rem, 4vw, 2.8rem);
+  color: var(--ink1); line-height: 1.4; letter-spacing: 2px;
+  animation: winPulse 1.2s ease-in-out infinite;
+  text-shadow: 0 0 40px rgba(232,244,0,.5);
+}
+@keyframes winPulse { 0%,100%{text-shadow:0 0 40px rgba(232,244,0,.5);} 50%{text-shadow:0 0 80px rgba(48,208,240,.8),0 0 120px rgba(232,244,0,.3);} }
+#final-scores { display: flex; gap: 12px; flex-wrap: wrap; justify-content: center; }
+.fscore {
+  background: var(--panel); border: 2px solid rgba(255,255,255,.1);
+  border-radius: 16px; padding: 16px 22px; text-align: center; min-width: 100px;
+}
+.fscore.winner {
+  border-color: var(--ink1);
+  box-shadow: 0 0 30px rgba(232,244,0,.3);
+  background: rgba(232,244,0,.08);
+}
+.fscore .fn { font-family: 'Fredoka One', cursive; font-size: .85rem; opacity: .7; margin-bottom: 2px; }
+.fscore .fp { font-family: 'Fredoka One', cursive; font-size: 2.2rem; line-height: 1; }
+.fscore .fw { font-size: 1.1rem; margin-top: 4px; }
+#btn-again {
+  font-family: 'Fredoka One', cursive; font-size: 1.1rem;
+  padding: 13px 38px; background: var(--ink1); color: var(--dark);
+  border: none; border-radius: 50px; cursor: pointer; letter-spacing: 1px;
+  box-shadow: 0 6px 24px rgba(232,244,0,.35);
+  transition: transform .12s;
+}
+#btn-again:hover { transform: scale(1.05); }
+
+/* ═══════════════════════════════════════
+   TOAST
+═══════════════════════════════════════ */
+#toast {
+  position: fixed; top: 66px; left: 50%;
+  transform: translateX(-50%) translateY(-12px);
+  background: var(--ink1); color: var(--dark);
+  font-family: 'Fredoka One', cursive; font-size: .95rem;
+  padding: 8px 24px; border-radius: 30px;
+  box-shadow: 0 4px 20px rgba(232,244,0,.4);
+  z-index: 500; opacity: 0; pointer-events: none;
+  transition: all .22s; white-space: nowrap;
+}
+#toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+</style>
+</head>
+<body>
+
+<canvas id="bg-canvas"></canvas>
+
+<!-- ═══ SETUP ═══ -->
+<div id="setup">
+  <div id="setup-splats"></div>
+  <h1>🦑 SPLAT QUIZ!<span>Junior Sunshine 5 Review</span></h1>
+  <div class="setup-card">
+    <div class="setup-row">
+      <label class="setup-lbl">Groups:</label>
+      <div class="n-btns" id="nbtns">
+        <button class="n-btn" onclick="setN(4)">4</button>
+        <button class="n-btn sel" onclick="setN(5)">5</button>
+        <button class="n-btn" onclick="setN(6)">6</button>
+      </div>
+    </div>
+    <div id="team-grid"></div>
+    <button id="btn-start" onclick="startGame()">▶ START GAME</button>
+  </div>
+</div>
+
+<!-- ═══ GAME ═══ -->
+<div id="header">
+  <div id="header-title">🦑 SPLAT QUIZ! <small>Junior Sunshine 5</small></div>
+  <div id="scoreboard"></div>
+</div>
+
+<div id="board-wrap">
+  <div id="board"></div>
+</div>
+
+<div id="rules-panel">
+  <div class="rule-chip">🙋 <b>Stand first</b> = answer first</div>
+  <div class="rule-chip">👥 <b>Talk together</b> before standing</div>
+  <div class="rule-chip">🚫 <b>No talking</b> after you stand</div>
+  <div class="rule-chip">📖 <b>Textbook OK</b> (but slow!)</div>
+</div>
+
+<button id="finish-btn" onclick="finishGame()">🏁 Finish &amp; See Results</button>
+
+<!-- ═══ DOUBLE JEOPARDY FLASH ═══ -->
+<div id="dj-flash">
+  <div id="dj-bolts"></div>
+  <div id="dj-title">⚡ DOUBLE<br>JEOPARDY! ⚡</div>
+  <div id="dj-sub">Points are doubled!</div>
+  <div id="dj-pts-preview"></div>
+</div>
+
+<!-- ═══ PODIUM SCREEN ═══ -->
+<div id="podium-screen">
+  <div id="podium-title">🏆 Final Results! <span>SPLAT QUIZ — Junior Sunshine 5</span></div>
+  <div id="podium-stage"></div>
+  <div id="podium-rest"></div>
+  <button id="btn-play-again" onclick="location.reload()">▶ Play Again</button>
+</div>
+
+<!-- ═══ MODAL ═══ -->
+<div id="overlay">
+  <div id="modal">
+    <div id="modal-accent"></div>
+    <button id="btn-close" onclick="closeModal()">✕ close</button>
+    <div id="m-cat"></div>
+    <div id="m-pts"></div>
+    <div id="m-q"></div>
+    <div id="m-jp"></div>
+    <div id="m-ans"></div>
+    <div id="m-actions">
+      <button id="btn-reveal" onclick="revealAnswer()">Show Answer</button>
+      <div id="award-row" style="display:none"></div>
+      <div id="deduct-row" style="display:none"></div>
+      <div id="hint-txt"></div>
+    </div>
+  </div>
+</div>
+
+<!-- final screen replaced by podium -->
+
+<div id="toast"></div>
+
+<script>
+// ═══════════════════════════════════════════════════════════════
+//  INK SPLAT BACKGROUND CANVAS
+// ═══════════════════════════════════════════════════════════════
+(function() {
+  const canvas = document.getElementById('bg-canvas');
+  const ctx = canvas.getContext('2d');
+  const SPLAT_COLORS = ['rgba(232,244,0,.07)','rgba(240,80,200,.07)','rgba(48,208,240,.06)','rgba(255,104,32,.06)','rgba(160,96,255,.07)'];
+
+  function resize() { canvas.width = window.innerWidth; canvas.height = window.innerHeight; draw(); }
+
+  function drawSplat(x, y, r, color) {
+    ctx.save();
+    ctx.fillStyle = color;
+    ctx.beginPath();
+    const pts = 8 + Math.floor(Math.random() * 6);
+    for (let i = 0; i < pts; i++) {
+      const angle = (i / pts) * Math.PI * 2;
+      const vary = r * (0.6 + Math.random() * 0.5);
+      const px = x + Math.cos(angle) * vary;
+      const py = y + Math.sin(angle) * vary;
+      i === 0 ? ctx.moveTo(px, py) : ctx.lineTo(px, py);
+    }
+    ctx.closePath();
+    ctx.fill();
+    // drips
+    for (let d = 0; d < 3; d++) {
+      const da = Math.random() * Math.PI * 2;
+      const dr = r * (0.9 + Math.random() * 0.4);
+      const dw = r * (0.1 + Math.random() * 0.12);
+      const dh = r * (0.25 + Math.random() * 0.4);
+      ctx.beginPath();
+      ctx.ellipse(x + Math.cos(da)*dr, y + Math.sin(da)*dr + dh/2, dw, dh, da, 0, Math.PI*2);
+      ctx.fill();
+    }
+    ctx.restore();
+  }
+
+  function draw() {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    const splats = 14;
+    for (let i = 0; i < splats; i++) {
+      const x = Math.random() * canvas.width;
+      const y = Math.random() * canvas.height;
+      const r = 40 + Math.random() * 100;
+      const c = SPLAT_COLORS[i % SPLAT_COLORS.length];
+      drawSplat(x, y, r, c);
+    }
+  }
+
+  window.addEventListener('resize', resize);
+  resize();
+})();
+
+// ═══════════════════════════════════════════════════════════════
+//  SOUND ENGINE
+// ═══════════════════════════════════════════════════════════════
+const AC = new (window.AudioContext || window.webkitAudioContext)();
+document.addEventListener('click', () => { if (AC.state === 'suspended') AC.resume(); }, { once: true });
+
+function tone(freq, type, dur, vol=0.25, delay=0, detune=0) {
+  const o = AC.createOscillator(), g = AC.createGain();
+  o.connect(g); g.connect(AC.destination);
+  o.type = type; o.frequency.setValueAtTime(freq, AC.currentTime + delay);
+  if (detune) o.detune.setValueAtTime(detune, AC.currentTime + delay);
+  g.gain.setValueAtTime(vol, AC.currentTime + delay);
+  g.gain.exponentialRampToValueAtTime(0.001, AC.currentTime + delay + dur);
+  o.start(AC.currentTime + delay); o.stop(AC.currentTime + delay + dur + 0.02);
+}
+
+const sfx = {
+  click()   { tone(440, 'sine', .06, .18); tone(330, 'sine', .05, .10, .04); },
+  reveal()  { [330,440,554,660].forEach((f,i) => tone(f,'sine',.2,.2,i*.055)); },
+  correct() {
+    [523,659,784,1047].forEach((f,i) => tone(f,'sine',.22,.25,i*.09));
+    tone(392,'sine',.35,.12,.05);
+  },
+  deduct()  { [220,185,155].forEach((f,i) => tone(f,'sawtooth',.18,.2,i*.06)); },
+  win() {
+    [523,659,784,659,784,880,1047].forEach((f,i) => tone(f,'square',.22,.2,i*.12));
+    [262,330,392].forEach((f,i) => tone(f,'square',.5,.12,i*.12));
+  },
+  dj() {
+    // Rising dramatic sting
+    [220,277,370,494,659].forEach((f,i) => tone(f,'sawtooth',.18,.28,i*.08));
+    tone(880,'square',.4,.22,.42);
+    tone(1108,'square',.3,.18,.58);
+  }
+};
+
+// ═══════════════════════════════════════════════════════════════
+//  GAME DATA  — Junior Sunshine 5 (2020 revised)
+// ═══════════════════════════════════════════════════════════════
+const CAT_ACCENT = ['#c8f000','#f050c8','#30d0f0','#ff8820','#b060ff'];
+const CAT_BG     = ['#c8f000','#f050c8','#30d0f0','#ff8820','#b060ff'];
+
+const CATEGORIES = [
+  {
+    name: "SELF &\nBIRTHDAYS",
+    qs: [
+      {
+        q: "Introduce yourself!\nSay your NAME and ONE thing you LIKE.",
+        jp: "自己紹介をしよう。名前と好きなものを英語で言ってね。",
+        a: "My name is ___. I like ___."
+      },
+      {
+        q: "How do you ask a friend:\n'When is your birthday?'",
+        jp: "友達の誕生日を聞くとき、何と言いますか？",
+        a: "When is your birthday?"
+      },
+      {
+        q: "When is YOUR birthday?\nAnswer in a full sentence\nwith month + ordinal number.",
+        jp: "自分の誕生日を月と「〜番目」を使って英語で答えよう。（例：3月3日 → March 3rd）",
+        a: "My birthday is [month] [ordinal]. e.g. My birthday is March 3rd."
+      },
+      {
+        q: "Say the ordinal numbers\n1st through 10th in English!",
+        jp: "1番目から10番目まで英語で言えますか？",
+        a: "1st·first / 2nd·second / 3rd·third / 4th·fourth / 5th·fifth\n6th·sixth / 7th·seventh / 8th·eighth / 9th·ninth / 10th·tenth"
+      },
+      {
+        q: "Name ALL 12 months\nin order. Start with January!",
+        jp: "1月から12月まで全部英語で言えますか？",
+        a: "January, February, March, April, May, June,\nJuly, August, September, October, November, December"
+      }
+    ]
+  },
+  {
+    name: "SCHOOL\nLIFE & CAN",
+    qs: [
+      {
+        q: "Name THREE school subjects\nin English.",
+        jp: "学校の教科を3つ英語で言ってみよう。",
+        a: "e.g. math / Japanese / science / P.E. / music / English / social studies / arts and crafts"
+      },
+      {
+        q: "What subject do you like?\nAnswer in a FULL sentence.",
+        jp: "好きな教科は何ですか？文で答えてみよう。",
+        a: "I like [subject]. e.g. I like P.E. / I like music."
+      },
+      {
+        q: "Say ONE thing you CAN do\nand ONE thing you CAN'T do.",
+        jp: "できることを1つ、できないことを1つ英語で言ってみよう。",
+        a: "I can ___. / I can't ___."
+      },
+      {
+        q: "Can a dog swim?\nCan a bird fly?\nCan a fish climb a tree?\nAnswer ALL THREE!",
+        jp: "犬・鳥・魚について「できる・できない」で答えよう。",
+        a: "Yes, a dog can swim. / Yes, a bird can fly.\nNo, a fish can't climb a tree."
+      },
+      {
+        q: "Name THREE types of weather\nin English. Then say:\n'How is the weather TODAY?'",
+        jp: "天気の言い方を3つ言って、今日の天気も英語で答えよう。",
+        a: "sunny / rainy / cloudy / snowy / windy / hot / cold\n→ It's [sunny] today."
+      }
+    ]
+  },
+  {
+    name: "DIRECTIONS\n& MY TOWN",
+    qs: [
+      {
+        q: "How do you say these directions\nin English?\n右 / 左 / まっすぐ",
+        jp: "「右に曲がる・左に曲がる・まっすぐ進む」を英語で言ってみよう。",
+        a: "Turn right. / Turn left. / Go straight."
+      },
+      {
+        q: "What are the English words for\nthese position words?\n上 / 下 / 中 / そば",
+        jp: "場所を表す4つの言葉を英語で言ってみよう。（ヒントなし！）",
+        a: "on / under / in / next to"
+      },
+      {
+        q: "Name FOUR places you can find\nin a town or city.",
+        jp: "町にある建物や場所を4つ英語で言ってみよう。",
+        a: "e.g. park / school / library / hospital / station /\nconvenience store / post office / supermarket"
+      },
+      {
+        q: "Describe where TWO things are\nusing: 'It is ___ the ___.'",
+        jp: "前置詞を使って「〜は〜の上にあります」など2文作ってみよう。",
+        a: "e.g. It is on the desk. / It is under the chair.\nIt is next to the school."
+      },
+      {
+        q: "Tell us TWO good things\nabout YOUR TOWN.\nUse: 'We have ___' or\n'You can ___ in my town.'",
+        jp: "あなたの町のいいところを2つ英語で紹介しよう。",
+        a: "e.g. We have a beautiful river.\nYou can eat delicious food in my town."
+      }
+    ]
+  },
+  {
+    name: "☀ EVERY DAY\nENGLISH",
+    qs: [
+      {
+        q: "Your teacher says:\n'Good morning! How are you?'\nWhat do you say back?",
+        jp: null,
+        a: "Good morning! I'm [fine / great / sleepy / hungry], thank you.\nHow are you?"
+      },
+      {
+        q: "Someone asks:\n'What day is it today?'\nAnswer correctly!",
+        jp: null,
+        a: "It's [Monday / Tuesday / Wednesday / Thursday / Friday / Saturday / Sunday]."
+      },
+      {
+        q: "Your friend says:\n'See you tomorrow!'\nGive TWO different ways\nto respond.",
+        jp: null,
+        a: "See you! / Bye! / Goodbye! / See you tomorrow! / Take care!"
+      },
+      {
+        q: "Your teacher gives commands.\nWhat do you DO?\n'Stand up!'\n'Sit down!'\n'Open your textbook!'",
+        jp: null,
+        a: "Stand up → 立つ\nSit down → 座る\nOpen your textbook → 教科書を開く\n(Physically respond OR describe the action)"
+      },
+      {
+        q: "Someone says:\n'Happy Birthday!' to you.\nWhat do you say?\nAnd how do you say\n'Here you go'?",
+        jp: null,
+        a: "Thank you (so much)! / Thank you very much!\n→ Here you go. / Here you are."
+      }
+    ]
+  },
+  {
+    name: "⛏ MINECRAFT\nENGLISH",
+    qs: [
+      {
+        q: "What are these Minecraft materials\ncalled in English?\n木 / 石 / 鉄 / ダイヤモンド / 金",
+        jp: "マインクラフトの素材を英語で言ってみよう！",
+        a: "wood / stone / iron / diamond / gold"
+      },
+      {
+        q: "Name THREE Minecraft mobs\nin English.\nAre they FRIENDLY or DANGEROUS?",
+        jp: "マインクラフトのモブを3つ英語で言って、友好的か危険か答えよう。",
+        a: "e.g. creeper = dangerous / zombie = dangerous\ncow = friendly / pig = friendly / villager = friendly"
+      },
+      {
+        q: "Say THREE things you CAN do\nin Minecraft.\nUse: 'I can ___.'",
+        jp: "マインクラフトでできることを3つ「I can ___」で言ってみよう！",
+        a: "e.g. I can build a house. / I can mine diamonds.\nI can grow food. / I can fight monsters."
+      },
+      {
+        q: "What do you LIKE about Minecraft?\nAnswer: 'I like ___ because ___.'",
+        jp: "マインクラフトで好きなことを理由もつけて言ってみよう。",
+        a: "e.g. I like building because it's fun.\nI like mining because I can find diamonds."
+      },
+      {
+        q: "Describe your Minecraft world!\nMake TWO sentences:\n'In my world, you can ___.'",
+        jp: "マインクラフトの世界を友達に紹介しよう！2文作ってみよう。",
+        a: "e.g. In my world, you can see a huge castle.\nIn my world, you can find many diamonds."
+      }
+    ]
+  }
+];
+
+const POINTS   = [100, 200, 300, 400, 500];
+const COLORS   = ['#c8f000','#f050c8','#30d0f0','#ff8820','#b060ff','#ff5050'];
+const DEFAULTS = ['Group 1','Group 2','Group 3','Group 4','Group 5','Group 6'];
+
+// Pick 2 random Double Jeopardy cells (different columns, rows 2-4 only — harder Qs)
+function pickDJCells() {
+  const cells = [];
+  const cols = [0,1,2,3,4];
+  // shuffle cols
+  for (let i = cols.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i+1));
+    [cols[i], cols[j]] = [cols[j], cols[i]];
+  }
+  cells.push({ col: cols[0], row: 2 + Math.floor(Math.random() * 3) });
+  cells.push({ col: cols[1], row: 2 + Math.floor(Math.random() * 3) });
+  return cells;
+}
+const DJ_CELLS = pickDJCells();
+
+// ═══════════════════════════════════════════════════════════════
+//  STATE
+// ═══════════════════════════════════════════════════════════════
+let nTeams = 5, teams = [], used = CATEGORIES.map(() => Array(5).fill(false));
+let activeTeam = 0, curCol = -1, curRow = -1, isDJ = false;
+
+// ═══════════════════════════════════════════════════════════════
+//  SETUP
+// ═══════════════════════════════════════════════════════════════
+function setN(n) {
+  nTeams = n;
+  document.querySelectorAll('.n-btn').forEach((b,i) => b.classList.toggle('sel', i === n-4));
+  renderInputs();
+}
+function renderInputs() {
+  const g = document.getElementById('team-grid');
+  g.innerHTML = '';
+  g.style.gridTemplateColumns = nTeams <= 4 ? 'repeat(2,1fr)' : 'repeat(3,1fr)';
+  for (let i = 0; i < nTeams; i++) {
+    const w = document.createElement('div');
+    w.className = 'tinput-wrap';
+    w.innerHTML = `<div class="tdot" style="background:${COLORS[i]}"></div>
+      <input type="text" id="ti-${i}" placeholder="${DEFAULTS[i]}" maxlength="12">`;
+    g.appendChild(w);
+  }
+}
+function startGame() {
+  if (AC.state === 'suspended') AC.resume();
+  teams = [];
+  for (let i = 0; i < nTeams; i++) {
+    const v = document.getElementById(`ti-${i}`).value.trim();
+    teams.push({ name: v || DEFAULTS[i], score: 0 });
+  }
+  document.getElementById('setup').style.display = 'none';
+  buildBoard(); buildScoreboard(); sfx.click();
+  document.getElementById('finish-btn').style.display = 'block';
+}
+
+// ═══════════════════════════════════════════════════════════════
+//  BOARD
+// ═══════════════════════════════════════════════════════════════
+function buildBoard() {
+  const board = document.getElementById('board');
+  board.innerHTML = '';
+  CATEGORIES.forEach((c, ci) => {
+    const h = document.createElement('div');
+    h.className = 'cat-hd';
+    h.textContent = c.name;
+    h.style.background = CAT_BG[ci];
+    h.style.color = ci === 0 ? '#1a1a1a' : (ci === 2 ? '#0a2030' : (ci === 3 ? '#2a1000' : '#fff'));
+    board.appendChild(h);
+  });
+  for (let row = 0; row < 5; row++) {
+    for (let col = 0; col < 5; col++) {
+      const cell = document.createElement('div');
+      // DJ cells look completely normal — surprise is revealed on click
+      cell.className = 'cell';
+      cell.dataset.col = col; cell.dataset.row = row;
+      const p = document.createElement('div');
+      p.className = 'pts';
+      p.textContent = POINTS[row];
+      cell.appendChild(p);
+      cell.addEventListener('click', () => { sfx.click(); openQ(col, row); });
+      board.appendChild(cell);
+    }
+  }
+}
+
+// ═══════════════════════════════════════════════════════════════
+//  SCOREBOARD
+// ═══════════════════════════════════════════════════════════════
+function buildScoreboard() {
+  const sb = document.getElementById('scoreboard');
+  sb.innerHTML = '';
+  teams.forEach((t, i) => {
+    const div = document.createElement('div');
+    div.className = 'tscore' + (i === activeTeam ? ' active' : '');
+    div.onclick = () => { activeTeam = i; buildScoreboard(); sfx.click(); };
+    div.innerHTML = `
+      <div class="tname" style="color:${COLORS[i]}">${t.name}</div>
+      <div class="tpts" style="color:${COLORS[i]}">${t.score}</div>
+      <div class="micro">
+        <button class="btn-p" onclick="event.stopPropagation();adj(${i},100)">+100</button>
+        <button class="btn-m" onclick="event.stopPropagation();adj(${i},-100)">−100</button>
+      </div>
+      ${i === activeTeam ? '<div class="active-tag">▲ ACTIVE</div>' : ''}
+    `;
+    sb.appendChild(div);
+  });
+}
+function adj(i, d) {
+  teams[i].score = Math.max(0, teams[i].score + d);
+  buildScoreboard(); sfx.click();
+}
+
+// ═══════════════════════════════════════════════════════════════
+//  MODAL
+// ═══════════════════════════════════════════════════════════════
+function openQ(col, row) {
+  if (used[col][row]) return;
+  curCol = col; curRow = row;
+  isDJ = DJ_CELLS.some(d => d.col === col && d.row === row);
+  const cat = CATEGORIES[col];
+  const q   = cat.qs[row];
+  const pts = isDJ ? POINTS[row] * 2 : POINTS[row];
+
+  if (isDJ) {
+    // Show dramatic DJ screen with points preview
+    const doubledPts = POINTS[row] * 2;
+    document.getElementById('dj-pts-preview').textContent = POINTS[row] + ' → ' + doubledPts + ' pts!';
+
+    // Spawn lightning bolts around the screen
+    const boltsEl = document.getElementById('dj-bolts');
+    boltsEl.innerHTML = '';
+    const boltPositions = [
+      {top:'8%',left:'5%',rot:'-20deg',delay:'0s'},
+      {top:'12%',right:'8%',rot:'15deg',delay:'.1s'},
+      {top:'55%',left:'3%',rot:'-10deg',delay:'.2s'},
+      {top:'60%',right:'4%',rot:'25deg',delay:'.15s'},
+      {top:'80%',left:'18%',rot:'-30deg',delay:'.25s'},
+      {top:'75%',right:'14%',rot:'10deg',delay:'.05s'},
+    ];
+    boltPositions.forEach(p => {
+      const b = document.createElement('div');
+      b.className = 'dj-bolt';
+      b.textContent = '⚡';
+      b.style.top = p.top || 'auto';
+      b.style.left = p.left || 'auto';
+      b.style.right = p.right || 'auto';
+      b.style.setProperty('--rot', p.rot);
+      b.style.animationDelay = p.delay;
+      boltsEl.appendChild(b);
+    });
+
+    const flash = document.getElementById('dj-flash');
+    flash.classList.add('show');
+    sfx.dj();
+    setTimeout(() => {
+      flash.classList.remove('show');
+      openModalContent(col, row, cat, q, pts);
+    }, 2200);
+  } else {
+    openModalContent(col, row, cat, q, pts);
+  }
+}
+
+function openModalContent(col, row, cat, q, pts) {
+  document.getElementById('modal-accent').style.background = CAT_ACCENT[col];
+  document.getElementById('m-cat').textContent = cat.name.replace('\n',' · ') + (isDJ ? '  ⚡ DOUBLE!' : '');
+  const pEl = document.getElementById('m-pts');
+  pEl.textContent = pts + ' pts' + (isDJ ? ' ⚡' : '');
+  pEl.className = 'row' + row;
+  if (isDJ) pEl.style.color = '#d860ff';
+  else pEl.style.color = '';
+
+  document.getElementById('m-q').textContent = q.q;
+  const jpEl = document.getElementById('m-jp');
+  if (q.jp) { jpEl.textContent = '📖 ' + q.jp; jpEl.style.display = 'block'; }
+  else       { jpEl.style.display = 'none'; }
+
+  document.getElementById('m-ans').style.display = 'none';
+  document.getElementById('m-ans').textContent = '✅ ' + q.a;
+  document.getElementById('btn-reveal').style.display = 'inline-block';
+
+  const ar = document.getElementById('award-row');
+  ar.style.display = 'none'; ar.innerHTML = '';
+  const dr = document.getElementById('deduct-row');
+  dr.style.display = 'none'; dr.innerHTML = '';
+  document.getElementById('hint-txt').textContent = 'Active group: ' + teams[activeTeam].name;
+
+  document.getElementById('overlay').classList.add('open');
+}
+
+function revealAnswer() {
+  document.getElementById('m-ans').style.display = 'block';
+  document.getElementById('btn-reveal').style.display = 'none';
+  sfx.reveal();
+
+  const pts = isDJ ? POINTS[curRow] * 2 : POINTS[curRow];
+
+  const ar = document.getElementById('award-row');
+  ar.style.display = 'flex';
+  ar.innerHTML = '<div class="section-lbl">Award points to:</div>';
+  teams.forEach((t, i) => {
+    const b = document.createElement('button');
+    b.className = 'btn-award';
+    b.style.background = COLORS[i];
+    b.style.color = i === 0 ? '#1a1a1a' : '#fff';
+    b.textContent = '+' + pts + '  ' + t.name;
+    b.onclick = () => award(i, pts);
+    ar.appendChild(b);
+  });
+  const skip = document.createElement('button');
+  skip.className = 'btn-award';
+  skip.style.background = '#444'; skip.style.color = '#aaa';
+  skip.textContent = 'No one / Skip';
+  skip.onclick = () => award(-1, pts);
+  ar.appendChild(skip);
+
+  const dr = document.getElementById('deduct-row');
+  dr.style.display = 'flex';
+  dr.innerHTML = '<div class="section-lbl">Deduct points from:</div>';
+  teams.forEach((t, i) => {
+    const b = document.createElement('button');
+    b.className = 'btn-deduct';
+    b.textContent = '−' + pts + '  ' + t.name;
+    b.onclick = () => deduct(i, pts);
+    dr.appendChild(b);
+  });
+
+  document.getElementById('hint-txt').textContent = '';
+}
+
+function award(i, pts) {
+  if (i >= 0) {
+    teams[i].score += pts;
+    showToast('+' + pts + ' → ' + teams[i].name + '! 🎉');
+    sfx.correct();
+    buildScoreboard();
+  } else { sfx.click(); }
+  markUsed(); closeModal(); checkEnd();
+}
+
+function deduct(i, pts) {
+  teams[i].score = Math.max(0, teams[i].score - pts);
+  showToast('−' + pts + ' from ' + teams[i].name);
+  sfx.deduct(); buildScoreboard();
+}
+
+function markUsed() {
+  if (curCol < 0) return;
+  used[curCol][curRow] = true;
+  const cell = document.querySelector(`.cell[data-col="${curCol}"][data-row="${curRow}"]`);
+  if (cell) cell.classList.add('used');
+}
+
+function closeModal() { document.getElementById('overlay').classList.remove('open'); }
+
+function checkEnd() {
+  if (used.every(col => col.every(r => r))) setTimeout(() => { sfx.win(); finishGame(); }, 600);
+}
+
+function finishGame() {
+  sfx.win();
+  document.getElementById('finish-btn').style.display = 'none';
+  showPodium();
+}
+
+function showPodium() {
+  const sorted = [...teams].map((t,i) => ({...t, color: COLORS[i]}))
+    .sort((a,b) => b.score - a.score);
+
+  const stage = document.getElementById('podium-stage');
+  const rest  = document.getElementById('podium-rest');
+  stage.innerHTML = ''; rest.innerHTML = '';
+
+  // Visual layout: slot 0 = 2nd place (left), slot 1 = 1st place (centre), slot 2 = 3rd place (right)
+  // Heights must match visual position: centre tallest, left second, right third
+  const SLOT_HEIGHTS  = [110, 160, 70];   // left=110, centre=160, right=70
+  const SLOT_LABELS   = ['2nd','1st','3rd'];
+  const SLOT_DELAYS   = ['delay1','','delay2'];
+  const SLOT_MEDALS   = ['🥈','🥇','🥉'];
+
+  // Which team goes in which slot
+  const slotTeams = [
+    sorted[1] || null,   // slot 0: 2nd
+    sorted[0] || null,   // slot 1: 1st
+    sorted[2] || null,   // slot 2: 3rd
+  ];
+
+  slotTeams.forEach((t, slotIdx) => {
+    if (!t) return;
+    const slot = document.createElement('div');
+    slot.className = 'podium-slot';
+    const height = SLOT_HEIGHTS[slotIdx];
+    const medal  = SLOT_MEDALS[slotIdx];
+    const label  = SLOT_LABELS[slotIdx];
+    slot.innerHTML = `
+      <div class="podium-avatar ${SLOT_DELAYS[slotIdx]}">${medal}</div>
+      <div class="podium-name" style="color:${t.color}">${t.name}</div>
+      <div class="podium-score" style="color:${t.color}">${t.score} pts</div>
+      <div class="podium-block" style="background:${t.color};height:${height}px">${label}</div>
+    `;
+    stage.appendChild(slot);
+  });
+
+  // Groups beyond top 3 listed below
+  if (sorted.length > 3) {
+    const suffixes = ['th','th','th','th','th','th'];
+    const lines = sorted.slice(3).map((t, i) =>
+      `<span style="color:${t.color}">${4+i}${suffixes[i]} · ${t.name} · ${t.score} pts</span>`
+    ).join('  &nbsp;·&nbsp;  ');
+    rest.innerHTML = lines;
+  }
+
+  document.getElementById('podium-screen').classList.add('show');
+}
+
+// ═══════════════════════════════════════════════════════════════
+//  TOAST
+// ═══════════════════════════════════════════════════════════════
+let toastTimer;
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove('show'), 2400);
+}
+
+// ═══════════════════════════════════════════════════════════════
+//  KEYBOARD
+// ═══════════════════════════════════════════════════════════════
+document.addEventListener('keydown', e => { if (e.key === 'Escape') closeModal(); });
+
+// ═══════════════════════════════════════════════════════════════
+//  INIT
+// ═══════════════════════════════════════════════════════════════
+renderInputs();
+</script>
+</body>
+</html>
